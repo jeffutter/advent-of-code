@@ -8,5 +8,5 @@ edition = "2024"
 [dependencies]
 util = { path = "../util" }
 parser = { path = "../parser" }
-itertools = "0.14"
-winnow = "0.7.14"
+itertools = "0.15"
+winnow = "1.0"
