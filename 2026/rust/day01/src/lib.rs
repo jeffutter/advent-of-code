@@ -1,31 +1,56 @@
-type InputType = usize;
-type OutType = usize;
+use std::{cmp::Reverse, collections::HashMap};
 
-#[allow(unused_variables)]
+type InputType = Vec<(u32, i32)>;
+type OutType = u32;
+
 pub fn parse(data: &str) -> InputType {
-    1
+    let mut counts = HashMap::with_capacity(data.len() / 4);
+    for i in data.lines() {
+        *counts.entry(i.parse().unwrap()).or_insert(0) += 1;
+    }
+    counts.into_iter().collect::<Vec<_>>()
 }
 
-#[allow(unused_variables)]
-pub fn part1(input: InputType) -> OutType {
-    input
+pub fn part1(mut input: InputType) -> OutType {
+    input.sort_by_key(|(_, count)| Reverse(*count));
+    input.iter().take(3).map(|(i, _)| i).product()
 }
 
-#[allow(unused_variables)]
-pub fn part2(input: InputType) -> OutType {
-    input
+pub fn part2(mut input: InputType) -> OutType {
+    input.sort_by_key(|(_, count)| *count);
+    input.iter().take(3).map(|(i, _)| i).product()
 }
 
 #[cfg(test)]
 mod tests {
     use util::generate_test;
 
-    const EXAMPLE: &str = r#""#;
+    const EXAMPLE: &str = r#"57
+57
+55
+57
+76
+78
+57
+45
+43
+78
+43
+76
+43
+78
+57
+45
+57
+76
+43
+43
+76"#;
 
-    generate_test!(EXAMPLE, 1, 0);
+    generate_test!(EXAMPLE, 1, 186276);
 
-    generate_test!(EXAMPLE, 2, 0);
+    generate_test!(EXAMPLE, 2, 193050);
 
-    generate_test! { 2026, 1, 1, 0}
-    generate_test! { 2026, 1, 2, 0}
+    generate_test! { 2026, 1, 1, 16309368}
+    generate_test! { 2026, 1, 2, 60294190}
 }
