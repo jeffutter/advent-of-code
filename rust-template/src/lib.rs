@@ -20,9 +20,11 @@ pub fn part2(input: InputType) -> OutType {
 mod tests {
     use util::generate_test;
 
-    generate_test!(r#""#, 1, 0);
+    const EXAMPLE: &str = r#""#;
 
-    generate_test!(r#""#, 2, 0);
+    generate_test!(EXAMPLE, 1, 0);
+
+    generate_test!(EXAMPLE, 2, 0);
 
     generate_test! { {{year}}, {{day}}, 1, 0}
     generate_test! { {{year}}, {{day}}, 2, 0}
