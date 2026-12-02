@@ -31,6 +31,7 @@
               rust-bin.nightly.latest.default
               cargo-flamegraph
               cargo-generate
+              cargo-nextest
               bacon
             ];
           };
