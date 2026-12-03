@@ -1,52 +1,66 @@
-type InputType = Vec<u8>;
+type InputType<'a> = &'a str;
 type OutType = usize;
 
-const COLORS: &[u8] = b"roygbv";
+const COLOR_LOOKUP: [u8; 122] = {
+    let mut arr = [u8::MAX; 122];
+    arr[b'r' as usize] = 0;
+    arr[b'o' as usize] = 1;
+    arr[b'y' as usize] = 2;
+    arr[b'g' as usize] = 3;
+    arr[b'b' as usize] = 4;
+    arr[b'v' as usize] = 5;
+    arr
+};
 
-#[allow(unused_variables)]
-pub fn parse(data: &str) -> InputType {
-    data.as_bytes().to_vec()
+const SPARSE_LOOKUP: [u8; 122] = {
+    let mut arr = [0; 122];
+    arr[b'r' as usize] = 1;
+    arr[b'o' as usize] = 6;
+    arr[b'y' as usize] = 5;
+    arr[b'g' as usize] = 4;
+    arr[b'b' as usize] = 3;
+    arr[b'v' as usize] = 2;
+    arr
+};
+
+pub fn parse(data: &str) -> InputType<'_> {
+    data
 }
 
-fn ring_after(pos: usize) -> impl Iterator<Item = usize> {
-    (0..COLORS.len()).cycle().skip(pos + 1).take(COLORS.len())
+fn ring_after(pos: u8) -> impl Iterator<Item = usize> {
+    (0..6).cycle().skip((pos as usize) + 1).take(6)
 }
 
-fn color_index(c: u8) -> Option<usize> {
-    COLORS.iter().position(|&x| x == c)
+fn color_index(c: u8) -> u8 {
+    COLOR_LOOKUP[c as usize]
 }
 
-pub fn part1(input: InputType) -> OutType {
-    let mut from = 0;
+fn distance_sort_key(c: &u8) -> u8 {
+    SPARSE_LOOKUP[*c as usize]
+}
+
+fn score(colors: impl Iterator<Item = u8>) -> OutType {
+    let mut from = 0u8;
     let mut total = 0;
-    for to in input.into_iter().filter_map(color_index) {
-        total += ring_after(from).position(|i| i == to).unwrap() + 1;
+    for to in colors.map(color_index) {
+        if to == u8::MAX {
+            continue;
+        }
+        total += (ring_after(from).position(|i| i == to as usize).unwrap()) + 1;
         from = to;
     }
 
     total
 }
 
+pub fn part1(input: InputType) -> OutType {
+    score(input.bytes())
+}
+
 pub fn part2(input: InputType) -> OutType {
-    let mut counts = [0usize; COLORS.len()];
-    for i in input.into_iter().filter_map(color_index) {
-        counts[i] += 1;
-    }
-
-    let mut pos = 0;
-    let mut total = 0;
-    for _ in 0..counts.iter().sum::<usize>() {
-        let (steps, next) = ring_after(pos)
-            .enumerate()
-            .filter(|&(_, i)| counts[i] > 0)
-            .last()
-            .unwrap();
-        pos = next;
-        counts[pos] -= 1;
-        total += steps + 1;
-    }
-
-    total
+    let mut bytes = input.as_bytes().to_vec();
+    bytes.sort_by_key(distance_sort_key);
+    score(bytes.into_iter())
 }
 
 #[cfg(test)]

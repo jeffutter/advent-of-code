@@ -10,3 +10,4 @@ util = { path = "../util" }
 parser = { path = "../parser" }
 itertools = "0.15"
 winnow = "1.0"
+bytemuck = "1.25.2"
