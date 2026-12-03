@@ -76,6 +76,81 @@ where
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Vector<T> {
+    pub x: T,
+    pub y: T,
+}
+
+impl<T> Vector<T> {
+    pub fn new(x: T, y: T) -> Self {
+        Self { x, y }
+    }
+}
+
+impl<T> Vector<T>
+where
+    T: Copy + num_traits::Signed,
+{
+    /// The two vectors of equal length at 90 degrees to this one, one pointing to
+    /// each side.
+    pub fn perpendiculars(&self) -> [Self; 2] {
+        [Self::new(-self.y, self.x), Self::new(self.y, -self.x)]
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
+pub struct Square<T>
+where
+    T: Copy
+        + Display
+        + num_traits::NumCast
+        + num_traits::Signed
+        + std::cmp::PartialOrd
+        + std::ops::Add<T, Output = T>
+        + std::ops::Sub<T, Output = T>,
+{
+    pub p1: Pos<T>,
+    pub p2: Pos<T>,
+    pub p3: Pos<T>,
+    pub p4: Pos<T>,
+}
+
+impl<T> Square<T>
+where
+    T: Copy
+        + Display
+        + num_traits::NumCast
+        + num_traits::Signed
+        + std::cmp::PartialOrd
+        + std::ops::Add<T, Output = T>
+        + std::ops::Sub<T, Output = T>,
+    Pos<T>: Ord,
+{
+    pub fn new(p1: Pos<T>, p2: Pos<T>, p3: Pos<T>, p4: Pos<T>) -> Option<Self> {
+        if p1 == p2 || p1 == p3 || p1 == p4 || p2 == p3 || p2 == p4 || p3 == p4 {
+            return None;
+        }
+
+        let mut ps = [p1, p2, p3, p4];
+        ps.sort();
+
+        if !(ps[0].manhattan_distance(&ps[1]) == ps[1].manhattan_distance(&ps[3])
+            && ps[1].manhattan_distance(&ps[3]) == ps[3].manhattan_distance(&ps[2])
+            && ps[3].manhattan_distance(&ps[2]) == ps[2].manhattan_distance(&ps[0]))
+        {
+            return None;
+        }
+
+        Some(Self {
+            p1: ps[0].clone(),
+            p2: ps[1].clone(),
+            p3: ps[2].clone(),
+            p4: ps[3].clone(),
+        })
+    }
+}
+
 pub trait AbsDiff<I, O> {
     fn abs_diff(&self, other: I) -> O;
 }
@@ -249,6 +324,16 @@ where
 {
     pub fn manhattan_distance(&self, other: &Self) -> T {
         (self.x - other.x).abs() + (self.y - other.y).abs()
+    }
+
+    /// The vector that moves `self` onto `other`.
+    pub fn vector_to(&self, other: &Self) -> Vector<T> {
+        Vector::new(other.x - self.x, other.y - self.y)
+    }
+
+    /// The point reached by moving this one along `by`.
+    pub fn offset(&self, by: &Vector<T>) -> Self {
+        Self::new(self.x + by.x, self.y + by.y)
     }
 
     pub fn distance(&self, other: &Self) -> f64 {
