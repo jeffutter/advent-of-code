@@ -916,11 +916,22 @@ macro_rules! generate_main {
         use std::time::{Duration, Instant};
         use $crate::num_format::{Locale, ToFormattedString};
 
-        fn measure_time<T, F: Fn() -> T>(func: F) -> (T, Duration) {
+        fn measure_time<T, F: FnOnce() -> T>(func: F) -> (T, Duration) {
             let start = Instant::now();
             let res = func();
             let duration = start.elapsed();
             (res, duration)
+        }
+
+        fn format_duration(d: Duration) -> String {
+            let micros = d.as_micros();
+            if micros < 1_000 {
+                format!("{}μs", micros)
+            } else if micros < 1_000_000 {
+                format!("{:.2}ms", micros as f64 / 1_000.0)
+            } else {
+                format!("{:.2}s", micros as f64 / 1_000_000.0)
+            }
         }
 
         $(
@@ -936,17 +947,25 @@ macro_rules! generate_main {
                         let day = day_s.parse::<u32>().unwrap();
                         let input = util::read_input(util::YEAR, day);
 
-                        let (res, duration) = measure_time(|| {
-                            let parsed = $mod_name::parse(&input);
-                            $mod_name::part1(parsed)
-                        });
-                        println!("Day{:0>2}-01 {: >10}μs:\t{}", day, duration.as_micros().to_formatted_string(&Locale::en), res);
-
-                        let (res, duration) = measure_time(|| {
-                            let parsed = $mod_name::parse(&input);
-                            $mod_name::part2(parsed)
-                        });
-                        println!("Day{:0>2}-02 {: >10}μs:\t{}", day, duration.as_micros().to_formatted_string(&Locale::en), res);
+                        for part in 1..=2 {
+                            let (parsed, parse_duration) = measure_time(|| $mod_name::parse(&input));
+                            let (res, solve_duration) = measure_time(move || {
+                                if part == 1 {
+                                    $mod_name::part1(parsed).to_string()
+                                } else {
+                                    $mod_name::part2(parsed).to_string()
+                                }
+                            });
+                            println!(
+                                "Day{:0>2} part{} = {}\t\tparse: {: >9}  solve: {: >9}  total: {: >9}",
+                                day,
+                                part,
+                                res,
+                                format_duration(parse_duration),
+                                format_duration(solve_duration),
+                                format_duration(parse_duration + solve_duration)
+                                                        );
+                        }
                     },
                 ),)*
             ];
