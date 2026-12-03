@@ -12,31 +12,16 @@ const COLOR_LOOKUP: [u8; 122] = {
     arr
 };
 
-const SPARSE_LOOKUP: [u8; 122] = {
-    let mut arr = [0; 122];
-    arr[b'r' as usize] = 1;
-    arr[b'o' as usize] = 6;
-    arr[b'y' as usize] = 5;
-    arr[b'g' as usize] = 4;
-    arr[b'b' as usize] = 3;
-    arr[b'v' as usize] = 2;
-    arr
-};
-
 pub fn parse(data: &str) -> InputType<'_> {
     data
-}
-
-fn ring_after(pos: u8) -> impl Iterator<Item = usize> {
-    (0..6).cycle().skip((pos as usize) + 1).take(6)
 }
 
 fn color_index(c: u8) -> u8 {
     COLOR_LOOKUP[c as usize]
 }
 
-fn distance_sort_key(c: &u8) -> u8 {
-    SPARSE_LOOKUP[*c as usize]
+fn step(from: u8, to: u8) -> usize {
+    ((to + 5 - from) % 6 + 1) as usize
 }
 
 fn score(colors: impl Iterator<Item = u8>) -> OutType {
@@ -46,7 +31,8 @@ fn score(colors: impl Iterator<Item = u8>) -> OutType {
         if to == u8::MAX {
             continue;
         }
-        total += (ring_after(from).position(|i| i == to as usize).unwrap()) + 1;
+
+        total += ((to + 5 - from) % 6 + 1) as usize;
         from = to;
     }
 
@@ -58,9 +44,25 @@ pub fn part1(input: InputType) -> OutType {
 }
 
 pub fn part2(input: InputType) -> OutType {
-    let mut bytes = input.as_bytes().to_vec();
-    bytes.sort_by_key(distance_sort_key);
-    score(bytes.into_iter())
+    let mut counts = [0usize; 6];
+    for c in input.bytes() {
+        let i = color_index(c);
+        if i != u8::MAX {
+            counts[i as usize] += 1;
+        }
+    }
+
+    let mut from = 0u8;
+    let mut total = 0;
+    for to in [0u8, 5, 4, 3, 2, 1] {
+        let n = counts[to as usize];
+        if n > 0 {
+            total += step(from, to) + (n - 1) * 6;
+            from = to;
+        }
+    }
+
+    total
 }
 
 #[cfg(test)]
