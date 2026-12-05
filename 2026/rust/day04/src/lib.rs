@@ -3,19 +3,8 @@ use std::{
     iter,
 };
 
-use itertools::Itertools;
-
 type InputType<'a> = Box<dyn Iterator<Item = Barcode> + 'a>;
 type OutType = usize;
-
-const COLORS: [BarcodeByte; 6] = [
-    BarcodeByte(b'r'),
-    BarcodeByte(b'o'),
-    BarcodeByte(b'y'),
-    BarcodeByte(b'g'),
-    BarcodeByte(b'b'),
-    BarcodeByte(b'v'),
-];
 
 #[derive(Clone, Debug)]
 pub struct BarcodeByte(u8);
