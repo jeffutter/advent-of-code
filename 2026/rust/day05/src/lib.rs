@@ -1,4 +1,5 @@
 use itertools::Itertools;
+use std::collections::HashSet;
 use parser::dig;
 use winnow::{
     ascii::space1,
@@ -61,18 +62,19 @@ fn press(button: &Button, val: usize) -> usize {
 }
 
 pub fn part1(input: InputType) -> OutType {
-    let mut seen = std::collections::HashSet::new();
+    let mut reached = HashSet::new();
+    let mut current = HashSet::from([0]);
 
-    for i in 1..=3 {
-        for x in (0..i)
-            .map(|_| input.buttons.iter())
-            .multi_cartesian_product()
-        {
-            seen.insert(x.iter().fold(0, |val, button| press(button, val)));
-        }
+    for _ in 0..3 {
+        current = current
+            .iter()
+            .cartesian_product(&input.buttons)
+            .map(|(&val, button)| press(button, val))
+            .collect();
+        reached.extend(&current);
     }
 
-    seen.iter().sum()
+    reached.iter().sum()
 }
 
 pub fn part2(input: InputType) -> OutType {
