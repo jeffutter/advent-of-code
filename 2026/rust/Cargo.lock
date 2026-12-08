@@ -28,6 +28,7 @@ dependencies = [
  "day05",
  "day06",
  "day07",
+ "day08",
  "util",
 ]
 
@@ -329,6 +330,16 @@ version = "0.1.0"
 dependencies = [
  "itertools",
  "num-rational",
+ "parser",
+ "util",
+ "winnow",
+]
+
+[[package]]
+name = "day08"
+version = "0.1.0"
+dependencies = [
+ "itertools",
  "parser",
  "util",
  "winnow",

@@ -4,7 +4,7 @@ name = "aoc"
 version = "0.1.0"
 
 [dependencies]
-day07 = { version = "0.1.0", path = "day07" }
+day08 = { version = "0.1.0", path = "day08" }
 
 [dependencies.day01]
 version = "0.1.0"
@@ -30,6 +30,10 @@ path = "day05"
 version = "0.1.0"
 path = "day06"
 
+[dependencies.day07]
+version = "0.1.0"
+path = "day07"
+
 [dependencies.util]
 path = "./util"
 
@@ -42,6 +46,7 @@ members = [
     "day05",
     "day06",
     "day07",
+    "day08",
     "parser",
     "util",
 ]
