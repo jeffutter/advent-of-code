@@ -3,12 +3,11 @@ use std::{
     fmt,
 };
 
-use parser::{dig, separated_digits};
+use parser::{FromDig, separated_digits};
 use util::Pos;
 use winnow::{
     ascii::{line_ending, multispace0},
     combinator::{separated, terminated},
-    error::ErrMode,
     prelude::*,
 };
 
@@ -123,11 +122,9 @@ impl fmt::Display for Grid {
 }
 
 fn parse_line(input: &mut &str) -> ModalResult<(usize, Vec<usize>)> {
-    // `dig` fails with a plain ContextError; lift it to match `separated_digits`.
-    let from = dig::<usize>.parse_next(input).map_err(ErrMode::Backtrack)?;
-    "-".parse_next(input)?;
-    let tos = separated_digits::<usize>(",").parse_next(input)?;
-    Ok((from, tos))
+    (usize::from_dig, "-", separated_digits::<usize>(","))
+        .map(|(a, _, b)| (a, b))
+        .parse_next(input)
 }
 
 /// Each line is `from-to[,to...]`: a light and the lights it is wired to.

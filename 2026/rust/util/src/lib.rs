@@ -3,10 +3,12 @@ use chrono::{DateTime, TimeZone, Utc};
 use chrono_tz::US::Eastern;
 use num_traits::AsPrimitive;
 use std::borrow::Borrow;
+use std::collections::HashSet;
 use std::fmt::Write as _;
 use std::fmt::{Debug, Display};
 use std::fs;
 use std::fs::File;
+use std::hash::Hash;
 use std::io::Write as _;
 use std::marker::PhantomData;
 use std::ops::RangeBounds;
@@ -862,6 +864,136 @@ where
     }
 }
 
+/// A sparse, unbounded counterpart to [`BitMap`]: points can be anywhere,
+/// including negative coordinates, and no size is declared up front.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Grid<T>
+where
+    T: Display + Eq + Hash,
+{
+    points: HashSet<Pos<T>>,
+}
+
+impl<T> Grid<T>
+where
+    T: num_traits::PrimInt + Display + Hash,
+{
+    pub fn new() -> Self {
+        Self {
+            points: HashSet::new(),
+        }
+    }
+
+    pub fn contains(&self, pos: &Pos<T>) -> bool {
+        self.points.contains(pos)
+    }
+
+    pub fn insert(&mut self, pos: &Pos<T>) {
+        self.points.insert(pos.clone());
+    }
+
+    pub fn remove(&mut self, pos: &Pos<T>) {
+        self.points.remove(pos);
+    }
+
+    pub fn len(&self) -> usize {
+        self.points.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.points.is_empty()
+    }
+
+    /// Iterates in no particular order.
+    pub fn iter(&self) -> impl Iterator<Item = Pos<T>> + Clone {
+        self.points.iter().cloned()
+    }
+
+    /// The smallest rectangle holding every point, or `None` if there are no
+    /// points. Scans all points, so avoid calling it in a hot loop.
+    pub fn bounds(&self) -> Option<Rect<T>> {
+        let first = self.points.iter().next()?.clone();
+        let (min, max) = self
+            .points
+            .iter()
+            .fold((first.clone(), first), |(min, max), p| {
+                (
+                    Pos::new(min.x.min(p.x), min.y.min(p.y)),
+                    Pos::new(max.x.max(p.x), max.y.max(p.y)),
+                )
+            });
+
+        Some(Rect { min, max })
+    }
+
+    /// Columns spanned by [`Self::bounds`].
+    pub fn width(&self) -> usize {
+        self.bounds().map_or(0, |b| span(b.min.x, b.max.x))
+    }
+
+    /// Rows spanned by [`Self::bounds`].
+    pub fn height(&self) -> usize {
+        self.bounds().map_or(0, |b| span(b.min.y, b.max.y))
+    }
+}
+
+/// How many integers lie in `min..=max`.
+fn span<T: num_traits::PrimInt>(min: T, max: T) -> usize {
+    (max.to_i128().unwrap() - min.to_i128().unwrap() + 1)
+        .try_into()
+        .unwrap()
+}
+
+impl<T> Default for Grid<T>
+where
+    T: num_traits::PrimInt + Display + Hash,
+{
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<T, P> FromIterator<P> for Grid<T>
+where
+    T: num_traits::PrimInt + Display + Hash,
+    P: Borrow<Pos<T>>,
+{
+    fn from_iter<I: IntoIterator<Item = P>>(iter: I) -> Self {
+        Self {
+            points: iter.into_iter().map(|p| p.borrow().clone()).collect(),
+        }
+    }
+}
+
+/// Draws the area inside [`Grid::bounds`], so the top left character is the
+/// minimum corner rather than the origin.
+impl<T> Debug for Grid<T>
+where
+    T: num_traits::PrimInt + Display + Hash,
+{
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Some(Rect { min, max }) = self.bounds() else {
+            return Ok(());
+        };
+        // Step in i128 so that a bound at T::MAX cannot overflow.
+        let range =
+            |a: T, b: T| (a.to_i128().unwrap()..=b.to_i128().unwrap()).map(|v| T::from(v).unwrap());
+
+        for y in range(min.y, max.y) {
+            for x in range(min.x, max.x) {
+                f.write_char(if self.contains(&Pos::new(x, y)) {
+                    'x'
+                } else {
+                    '.'
+                })?;
+            }
+            f.write_char('\n')?;
+        }
+
+        Ok(())
+    }
+}
+
 /// The event this workspace solves.
 pub const YEAR: i32 = 2026;
 
@@ -1041,6 +1173,37 @@ mod tests {
         bm.remove(&pos);
         assert!(!bm.contains(&pos));
         assert!(!bm.contains(&pos));
+    }
+
+    #[test]
+    fn grid_insert_remove() {
+        let mut grid = Grid::new();
+        let pos = Pos::new(-5, 5);
+        grid.insert(&pos);
+        grid.insert(&pos);
+        assert!(grid.contains(&pos));
+        assert_eq!(grid.len(), 1);
+        grid.remove(&pos);
+        assert!(!grid.contains(&pos));
+        assert!(grid.is_empty());
+        assert_eq!(grid.bounds(), None);
+        assert_eq!((grid.width(), grid.height()), (0, 0));
+        assert_eq!(format!("{:?}", grid), "");
+    }
+
+    #[test]
+    fn grid_draws_its_bounds() {
+        let grid: Grid<i32> = [Pos::new(-1, -1), Pos::new(2, 0)].iter().collect();
+        assert_eq!((grid.width(), grid.height()), (4, 2));
+        assert_eq!(format!("{:?}", grid), "x...\n...x\n");
+    }
+
+    #[test]
+    fn grid_draws_at_type_limit() {
+        let grid: Grid<u8> = [Pos::new(254, 255), Pos::new(255, 255)]
+            .into_iter()
+            .collect();
+        assert_eq!(format!("{:?}", grid), "xx\n");
     }
 
     use proptest::prelude::*;

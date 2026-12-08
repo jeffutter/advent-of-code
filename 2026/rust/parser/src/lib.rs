@@ -67,7 +67,7 @@ where
     }
 }
 
-pub fn signed_point<'a, T>(sep: &str) -> impl FnMut(&mut &'a str) -> Result<Pos<T>> + '_
+pub fn signed_point<'a, T>(sep: &str) -> impl FnMut(&mut &'a str) -> ModalResult<Pos<T>> + '_
 where
     T: Display + Signed + FromStr,
     <T as FromStr>::Err: std::error::Error + Send + Sync + 'static,
@@ -117,7 +117,7 @@ where
     }
 }
 
-pub fn signed_dig_pair<'a, T>(sep: &str) -> impl FnMut(&mut &'a str) -> Result<(T, T)> + '_
+pub fn signed_dig_pair<'a, T>(sep: &str) -> impl FnMut(&mut &'a str) -> ModalResult<(T, T)> + '_
 where
     T: Display + Signed + FromStr,
     <T as FromStr>::Err: std::error::Error + Send + Sync + 'static,
@@ -144,12 +144,12 @@ where
     }
 }
 
-pub fn signed_dig<T>(input: &mut &str) -> Result<T>
+pub fn signed_dig<T>(input: &mut &str) -> ModalResult<T>
 where
     T: Signed + FromStr,
     <T as FromStr>::Err: std::error::Error + Send + Sync + 'static,
 {
-    (opt('-'), digit1)
+    (opt(alt(('+', '-'))), digit1)
         .take()
         .try_map(|s: &str| s.parse::<T>())
         .parse_next(input)
